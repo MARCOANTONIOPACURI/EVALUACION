@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Académico – 6° Primaria | Colegio Leoncio Prado</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Raleway:wght@700;900&display=swap');
+:root{
+  --bg:#0f1623;--surface:#1a2235;--surface2:#222d42;--border:#2e3d5a;
+  --accent:#4f9cf9;--accent4:#f9d74f;
+  --A:#50e3a4;--B:#4f9cf9;--C:#f97b4f;
+  --text:#e8edf5;--muted:#7a8aaa;--card-radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* HEADER */
+.header{background:linear-gradient(135deg,#1a2235,#0f1b30);border-bottom:2px solid var(--border);padding:22px 36px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.header h1{font-family:'Raleway',sans-serif;font-size:1.6rem;font-weight:900;letter-spacing:-.5px}
+.header h1 span{color:var(--accent)}
+.header p{font-size:.78rem;color:var(--muted);margin-top:3px}
+.badge{background:var(--accent);color:#0f1623;font-size:.7rem;font-weight:800;padding:4px 12px;border-radius:20px}
+
+/* NAV */
+.nav-tabs{display:flex;gap:6px;padding:16px 36px 0;border-bottom:1px solid var(--border);overflow-x:auto}
+.tab-btn{background:none;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:.85rem;font-weight:700;padding:10px 18px;cursor:pointer;border-bottom:3px solid transparent;transition:all .2s;border-radius:8px 8px 0 0;white-space:nowrap}
+.tab-btn:hover{color:var(--text);background:var(--surface2)}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);background:var(--surface)}
+
+/* SECTION */
+.section{display:none;padding:24px 36px}
+.section.active{display:block;animation:slideIn .3s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* CARDS */
+.summary-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px}
+.scard{background:var(--surface);border:1px solid var(--border);border-radius:var(--card-radius);padding:18px;text-align:center;position:relative;overflow:hidden}
+.scard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.scard.g::before{background:var(--A)}.scard.b::before{background:var(--B)}.scard.o::before{background:var(--C)}.scard.y::before{background:var(--accent4)}
+.scard .num{font-family:'Raleway',sans-serif;font-size:2.2rem;font-weight:900;line-height:1}
+.scard .lbl{font-size:.74rem;color:var(--muted);margin-top:5px;font-weight:600}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--card-radius);padding:22px}
+.card h3{font-size:.82rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:16px}
+.card canvas{max-height:280px}
+
+.section-title{font-family:'Raleway',sans-serif;font-size:1.05rem;font-weight:900;margin-bottom:16px}
+.section-title span{color:var(--accent)}
+
+/* STUDENT SELECT */
+.student-controls{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center}
+.student-controls select{background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:.88rem;padding:10px 16px;border-radius:10px;outline:none;cursor:pointer;min-width:280px}
+.student-controls select:focus{border-color:var(--accent)}
+
+/* PROFILE */
+.profile-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--card-radius);padding:24px;margin-bottom:20px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.avatar{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:900;font-family:'Raleway',sans-serif;flex-shrink:0}
+.profile-info h2{font-size:1.2rem;font-weight:800}
+.profile-info .sub{color:var(--muted);font-size:.78rem;margin-top:3px}
+.tags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.tag{padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:700}
+.tA{background:rgba(80,227,164,.15);color:var(--A);border:1px solid rgba(80,227,164,.3)}
+.tB{background:rgba(79,156,249,.15);color:var(--B);border:1px solid rgba(79,156,249,.3)}
+.tC{background:rgba(249,123,79,.2);color:var(--C);border:1px solid rgba(249,123,79,.4)}
+.tY{background:rgba(249,215,79,.15);color:var(--accent4);border:1px solid rgba(249,215,79,.3)}
+
+/* AREA BARS in student panel */
+.area-row{padding:10px 14px;border-radius:10px;margin-bottom:6px;display:flex;align-items:center;gap:12px;border:1px solid var(--border)}
+.area-row.crit{border-color:rgba(249,123,79,.5);background:rgba(249,123,79,.06)}
+.area-row .a-name{flex:1;font-size:.82rem;font-weight:700}
+.area-row .comps{display:flex;gap:4px;flex-wrap:wrap}
+.comp-pill{font-size:.65rem;font-weight:800;padding:2px 7px;border-radius:8px}
+.cp-A{background:rgba(80,227,164,.18);color:var(--A)}
+.cp-B{background:rgba(79,156,249,.18);color:var(--B)}
+.cp-C{background:rgba(249,123,79,.25);color:var(--C)}
+.area-grade{font-family:'Raleway',sans-serif;font-size:1.3rem;font-weight:900;min-width:28px;text-align:center}
+.crit-badge{font-size:.65rem;padding:2px 8px;border-radius:10px;background:rgba(249,123,79,.2);color:var(--C);font-weight:700;flex-shrink:0}
+
+/* MATERIA CHARTS */
+.mat-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px}
+@media(max-width:900px){.mat-grid{grid-template-columns:1fr}}
+
+/* CONDUCTA */
+.conduct-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.c-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--card-radius);padding:18px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s}
+.c-card:hover{transform:translateY(-2px);border-color:var(--accent)}
+.c-stripe{position:absolute;top:0;left:0;right:0;height:4px}
+.c-grade{font-family:'Raleway',sans-serif;font-size:1.5rem;font-weight:900;margin-bottom:5px}
+.c-name{font-weight:800;font-size:.9rem;margin-bottom:6px}
+.c-alert{font-size:.68rem;padding:3px 9px;border-radius:10px;display:inline-block;font-weight:700;margin-bottom:8px}
+.c-desc{font-size:.74rem;color:var(--muted);line-height:1.5;margin-bottom:8px}
+.c-sol{font-size:.72rem;color:var(--A);font-weight:600;line-height:1.5}
+.c-sol::before{content:'💡 '}
+
+/* ESTIMACION */
+.est-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:20px}
+.est-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--card-radius);padding:18px}
+.est-card h4{font-size:.88rem;font-weight:800;margin-bottom:10px}
+.bim-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.bim-lbl{font-size:.7rem;color:var(--muted);width:64px;font-weight:600}
+.bim-track{flex:1;background:var(--border);border-radius:4px;height:9px}
+.bim-fill{height:100%;border-radius:4px}
+.bim-val{font-size:.72rem;font-weight:700;min-width:20px;text-align:right}
+.est-note{font-size:.72rem;color:var(--muted);margin-top:8px;line-height:1.5}
+
+/* PUESTOS */
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:28px auto 36px;max-width:500px}
+.pod-block{display:flex;flex-direction:column;align-items:center;gap:8px}
+.pod-avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Raleway',sans-serif;font-weight:900}
+.pod-stand{border-radius:8px 8px 0 0;width:106px;display:flex;align-items:center;justify-content:center}
+.pod-stand .pnum{font-family:'Raleway',sans-serif;font-size:1.5rem;font-weight:900}
+.pod-name{font-size:.74rem;font-weight:800;text-align:center;max-width:110px;line-height:1.3}
+.pod-score{font-size:.7rem;color:var(--muted);font-weight:600}
+
+.rank-table{width:100%;border-collapse:collapse}
+.rank-table th{text-align:left;font-size:.72rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;padding:10px 14px;border-bottom:1px solid var(--border)}
+.rank-table td{padding:11px 14px;border-bottom:1px solid rgba(46,61,90,.5);font-size:.86rem;vertical-align:middle}
+.rank-table tr:hover td{background:rgba(79,156,249,.04)}
+.r-pos{font-family:'Raleway',sans-serif;font-size:1.05rem;font-weight:900}
+.r-name{font-weight:700}
+.r-bar-wrap{display:flex;align-items:center;gap:8px}
+.r-bar-track{flex:1;background:var(--border);border-radius:4px;height:8px;max-width:180px}
+.r-bar-fill{height:100%;border-radius:4px}
+.r-val{font-weight:800;font-size:.8rem;min-width:34px}
+.r-pills{display:flex;gap:3px;flex-wrap:wrap}
+.rpill{font-size:.62rem;font-weight:800;padding:2px 6px;border-radius:8px}
+.rA{background:rgba(80,227,164,.15);color:var(--A)}
+.rB{background:rgba(79,156,249,.15);color:var(--B)}
+.rC{background:rgba(249,123,79,.2);color:var(--C)}
+.r-cond{font-size:.75rem;font-weight:700}
+.legend{display:flex;gap:16px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700}
+.leg-dot{width:11px;height:11px;border-radius:50%}
+</style>
+</head>
+<body>
+<header class="header">
+  <div>
+    <h1>🏫 Dashboard Académico <span>6° Primaria</span></h1>
+    <p>Colegio Leoncio Prado Arequipa · I Bimestre 2026</p>
+  </div>
+  <span class="badge">23 Estudiantes</span>
+</header>
+
+<nav class="nav-tabs">
+  <button class="tab-btn active" onclick="showTab('general',this)">📊 Visión General</button>
+  <button class="tab-btn" onclick="showTab('estudiante',this)">👤 Por Estudiante</button>
+  <button class="tab-btn" onclick="showTab('materias',this)">📚 Por Materia</button>
+  <button class="tab-btn" onclick="showTab('conducta',this)">🎭 Comportamiento</button>
+  <button class="tab-btn" onclick="showTab('estimacion',this)">🔮 Estimación</button>
+  <button class="tab-btn" onclick="showTab('puestos',this)">🏆 Puestos</button>
+</nav>
+
+<section id="tab-general" class="section active">
+  <div class="summary-cards">
+    <div class="scard g"><div class="num" id="sA" style="color:var(--A)">–</div><div class="lbl">Mayoría A (Destacado)</div></div>
+    <div class="scard b"><div class="num" id="sB" style="color:var(--B)">–</div><div class="lbl">Mayoría B (Esperado)</div></div>
+    <div class="scard o"><div class="num" id="sC" style="color:var(--C)">–</div><div class="lbl">Con algún área crítica</div></div>
+    <div class="scard y"><div class="num" id="sCond" style="color:var(--accent4)">–</div><div class="lbl">Conductas en observación</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Distribución global de calificaciones</h3><canvas id="cGen"></canvas></div>
+    <div class="card"><h3>Promedio por área curricular</h3><canvas id="cArea"></canvas></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Comportamiento del aula</h3><canvas id="cCond"></canvas></div>
+    <div class="card"><h3>Ranking de rendimiento global</h3><canvas id="cRank"></canvas></div>
+  </div>
+</section>
+
+<section id="tab-estudiante" class="section">
+  <div class="student-controls">
+    <select id="stu-sel" onchange="renderStudent()">
+      <option value="">— Selecciona un estudiante —</option>
+    </select>
+  </div>
+  <div id="stu-panel"></div>
+</section>
+
+<section id="tab-materias" class="section">
+  <div class="section-title">Análisis por <span>Área Curricular</span></div>
+  <div class="mat-grid" id="mat-grid"></div>
+</section>
+
+<section id="tab-conducta" class="section">
+  <div class="section-title">🎭 Comportamiento & <span>Plan de Mejora</span></div>
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:var(--A)"></div>Conducta A</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--B)"></div>Conducta B</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--C)"></div>Conducta C</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--accent4)"></div>Posible cambio</div>
+  </div>
+  <div class="conduct-grid" id="cond-grid"></div>
+</section>
+
+<section id="tab-estimacion" class="section">
+  <div class="section-title">🔮 Proyección de <span>Trayectoria</span> – Bimestres 2–4</div>
+  <div class="card" style="margin-bottom:20px"><h3>Proyección del aula (escala A=3, B=2, C=1)</h3><canvas id="cProy" style="max-height:300px"></canvas></div>
+  <div class="section-title">Estimación individual</div>
+  <div class="est-grid" id="est-grid"></div>
+</section>
+
+<section id="tab-puestos" class="section">
+  <div class="section-title">🏆 Cuadro de <span>Puestos</span> – I Bimestre 2026</div>
+  <p style="color:var(--muted);font-size:.8rem;margin-bottom:20px">Calificación de área = moda de sus competencias (mayoría A→A, mayoría B→B). Si hay al menos 1 C en las competencias, el área se muestra en rojo (crítico) con nota B. El puntaje total se calcula sobre las 9 áreas curriculares.</p>
+  <div class="podium" id="podium"></div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <table class="rank-table">
+      <thead><tr>
+        <th style="width:52px">Puesto</th>
+        <th style="width:36px"></th>
+        <th>Estudiante</th>
+        <th>Puntaje</th>
+        <th>Áreas (calificación)</th>
+        <th>Conducta</th>
+      </tr></thead>
+      <tbody id="rank-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DATA – competencias reales de las libretas
+// Orden: [COM1,COM2,COM3, MAT1,MAT2,MAT3,MAT4, CYT1,CYT2,CYT3,
+//         PS1,PS2,PS3,PS4,PS5, REL1,REL2, EF1,EF2,EF3,
+//         ART1,ART2, ING1,ING2,ING3, TRV1,TRV2]
+// ═══════════════════════════════════════════════════════
+const RAW = [
+ {n:'Alfaro Achire, Jhilmer',      c:'A', g:['A','A','A','B','B','B','B','A','B','A','A','A','A','B','-','A','A','B','A','B','A','A','B','B','B','A','B']},
+ {n:'Alvarado Zeballos, Andrea',   c:'A', g:['A','A','A','B','B','B','B','A','B','A','B','B','B','B','-','A','A','B','A','B','A','A','B','B','B','A','B']},
+ {n:'Bolivar Canales, Valentino',  c:'C', g:['A','A','A','B','B','B','B','B','B','B','A','A','A','A','-','A','A','B','A','B','A','A','B','B','B','B','A']},
+ {n:'Chavez Miralles, Lia',        c:'B', g:['B','B','B','B','B','B','B','B','C','C','A','B','A','B','-','A','A','B','A','B','A','A','B','B','B','B','B']},
+ {n:'Chivigorre Quispe, Zamira',   c:'A', g:['A','A','A','B','B','B','B','A','B','B','A','A','A','A','-','A','A','B','A','B','A','A','B','B','B','A','A']},
+ {n:'Copara Espinoza, Anghely',    c:'B', g:['B','B','B','B','B','B','B','C','B','B','B','B','B','B','-','A','A','B','A','B','A','A','B','B','B','B','B']},
+ {n:'Torres Chavez, Gerard',       c:'A', g:['B','B','B','B','B','B','B','B','C','B','B','B','B','B','-','B','A','B','A','B','A','A','B','B','B','B','B']},
+ {n:'Gonzales Cama, Xavi',         c:'C', g:['A','A','A','C','B','B','B','A','B','A','B','B','B','B','-','A','A','B','A','B','A','A','B','B','B','B','B']},
+ {n:'Hancco Campos, Sarah',        c:'A', g:['A','A','A','B','B','B','B','A','B','A','A','A','A','A','-','A','A','B','A','B','A','A','A','B','B','A','A']},
+ {n:'Herrera Corimanya, Yuri',     c:'A', g:['A','A','A','B','B','B','B','A','B','A','A','A','A','A','-','A','A','B','A','B','A','A','B','B','B','B','A']},
+ {n:'Huayta Alanya, Bruce',        c:'A', g:['B','A','B','B','B','B','B','B','B','A','B','B','B','B','-','B','A','B','A','B','A','A','B','B','B','B','B']},
+ {n:'Livano Quispe, Samanta',      c:'A', g:['A','A','A','B','B','B','B','B','B','B','A','A','A','A','-','A','A','B','A','B','A','A','B','B','B','B','B']},
+ {n:'Oporto Butron, Maximiliano',  c:'B', g:['A','B','A','B','B','B','B','C','B','B','B','B','B','B','-','A','A','B','A','B','A','A','B','B','B','B','B']},
+ {n:'Paco Figueroa, Mathias',      c:'A', g:['A','A','A','B','B','B','B','A','A','A','B','B','B','B','-','A','A','B','A','B','A','A','B','B','B','B','B']},
+ {n:'Patiño Chacon, Santiago',     c:'B', g:['B','C','B','B','B','B','B','C','C','B','B','B','B','B','-','A','A','B','A','B','A','A','B','B','B','B','B']},
+ {n:'Percca Torres, Romina',       c:'A', g:['A','A','A','B','B','B','B','B','A','A','B','B','B','B','-','A','A','B','A','B','A','A','A','A','A','B','B']},
+ {n:'Ramos Chavez, Liam',          c:'A', g:['A','B','A','B','B','B','B','B','B','B','B','B','B','B','-','A','A','B','A','B','A','A','B','B','B','B','B']},
+ {n:'Villena Velille, Catalina',   c:'A', g:['A','A','A','B','B','B','B','A','B','A','A','A','A','A','-','A','A','B','A','B','A','A','B','A','B','B','B']},
+ {n:'Valeriano Mollo, Liam Smith', c:'A', g:['B','B','B','B','B','B','B','C','B','C','B','B','B','B','-','A','A','B','A','B','A','A','B','B','B','B','B']},
+ {n:'Zea Alvarez, Ricardo',        c:'B', g:['B','B','B','B','B','B','B','B','B','B','B','B','B','B','-','A','A','B','A','B','A','A','B','B','B','B','B']},
+ {n:'Luque Postigo, Ylay',         c:'A', g:['B','B','B','B','C','C','B','C','B','C','B','B','B','B','-','B','A','B','A','B','A','A','B','B','B','B','B']},
+ {n:'Alvarez Villanueva, Imanol',  c:'A', g:['A','A','A','B','B','C','B','A','B','B','A','B','A','B','-','A','A','B','A','B','A','A','B','B','B','A','B']},
+ {n:'Mamani Vilavila, Cristel',    c:'A', g:['B','B','B','B','B','B','B','B','B','B','B','B','B','B','-','A','A','B','A','B','A','A','B','B','B','B','B']},
+];
+
+// Área definitions: name, short, indices into g[]
+const AREAS_DEF = [
+  {name:'COMUNICACIÓN',       short:'Comuni.',   idx:[0,1,2]},
+  {name:'MATEMÁTICA',         short:'Matemát.',  idx:[3,4,5,6]},
+  {name:'CIENCIA Y TECNOL.',  short:'Ciencias',  idx:[7,8,9]},
+  {name:'PERSONAL SOCIAL',    short:'P.Social',  idx:[10,11,12,13]},  // idx 14 es '-' siempre
+  {name:'ED. RELIGIOSA',      short:'Religión',  idx:[15,16]},
+  {name:'ED. FÍSICA',         short:'Ed.Física', idx:[17,18,19]},
+  {name:'ARTE Y CULTURA',     short:'Arte',      idx:[20,21]},
+  {name:'INGLÉS',             short:'Inglés',    idx:[22,23,24]},
+  {name:'COMP. TRANSVERSALES',short:'Transv.',   idx:[25,26]},
+];
+
+// ── Compute area grade for a student using MODA logic ──
+// Moda: majority wins. If any C present → show B but mark critical
+function areaGrade(student, areaDef) {
+  const grades = areaDef.idx.map(i => student.g[i]).filter(g => g !== '-');
+  const hasC = grades.includes('C');
+  const cntA = grades.filter(g=>g==='A').length;
+  const cntB = grades.filter(g=>g==='B').length;
+  const cntC = grades.filter(g=>g==='C').length;
+  let finalGrade;
+  if (cntA > cntB && cntA > cntC) finalGrade = 'A';
+  else if (cntB >= cntA && cntB >= cntC) finalGrade = 'B';
+  else finalGrade = 'C';
+  // Rule: if any C exists → final is B (not lower), but mark critical
+  if (hasC && finalGrade === 'C') finalGrade = 'B';
+  return { grade: finalGrade, critical: hasC, grades };
+}
+
+function areaScore(ag) {
+  return ag.grade==='A'?3:ag.grade==='B'?2:1;
+}
+
+function studentAreaResults(s) {
+  return AREAS_DEF.map(a => areaGrade(s, a));
+}
+
+function studentTotalScore(s) {
+  const results = studentAreaResults(s);
+  const vals = results.map(r => areaScore(r));
+  return vals.reduce((a,b)=>a+b,0)/vals.length;
+}
+
+const gColor = g => g==='A'?'var(--A)':g==='B'?'var(--B)':'var(--C)';
+
+// ═══════════════════════════════════════════════════════
+// TAB SWITCHING
+// ═══════════════════════════════════════════════════════
+const built = {};
+function showTab(tab, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  btn.classList.add('active');
+  if (!built[tab]) {
+    built[tab]=true;
+    if(tab==='materias') buildMaterias();
+    if(tab==='conducta') buildConducta();
+    if(tab==='estimacion') buildEstimacion();
+    if(tab==='puestos') buildPuestos();
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// GENERAL
+// ═══════════════════════════════════════════════════════
+function buildGeneral() {
+  // Summary counts
+  let mA=0,mB=0,withCrit=0,condObs=0;
+  RAW.forEach(s=>{
+    const sc=studentTotalScore(s);
+    if(sc>=2.5) mA++; else mB++;
+    const results=studentAreaResults(s);
+    if(results.some(r=>r.critical)) withCrit++;
+  });
+  CONDUCT.forEach(c=>{ if(c.g==='B'||c.g==='C'||c.cambio) condObs++; });
+  document.getElementById('sA').textContent=mA;
+  document.getElementById('sB').textContent=mB;
+  document.getElementById('sC').textContent=withCrit;
+  document.getElementById('sCond').textContent=condObs;
+
+  // All grades distribution across all competency cells
+  let cA=0,cB=0,cC=0;
+  RAW.forEach(s=>s.g.forEach(g=>{if(g==='A')cA++;else if(g==='B')cB++;else if(g==='C')cC++;}));
+  new Chart(document.getElementById('cGen'),{
+    type:'doughnut',
+    data:{labels:['A – Logro destacado','B – Logro esperado','C – En proceso'],
+          datasets:[{data:[cA,cB,cC],backgroundColor:['#50e3a4','#4f9cf9','#f97b4f'],borderWidth:0,hoverOffset:8}]},
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:'#e8edf5',font:{family:'Nunito',size:11},padding:14}}}}
+  });
+
+  // Area averages using moda-based score
+  const areaAvgs = AREAS_DEF.map(a=>{
+    const vals = RAW.map(s=>areaScore(areaGrade(s,a)));
+    return (vals.reduce((x,y)=>x+y,0)/vals.length).toFixed(2);
+  });
+  new Chart(document.getElementById('cArea'),{
+    type:'bar',
+    data:{labels:AREAS_DEF.map(a=>a.short),
+          datasets:[{label:'Promedio',data:areaAvgs,backgroundColor:areaAvgs.map(v=>v>=2.5?'#50e3a4':v>=2?'#4f9cf9':'#f97b4f'),borderRadius:5}]},
+    options:{responsive:true,scales:{y:{min:1,max:3,ticks:{color:'#7a8aaa',callback:v=>['','C','B','A'][Math.round(v)]||''},grid:{color:'#2e3d5a'}},x:{ticks:{color:'#7a8aaa',font:{size:9}},grid:{display:false}}},plugins:{legend:{display:false}}}
+  });
+
+  // Conducta
+  let cndA=0,cndB=0,cndC=0;
+  CONDUCT.forEach(c=>{if(c.g==='A')cndA++;else if(c.g==='B')cndB++;else cndC++;});
+  new Chart(document.getElementById('cCond'),{
+    type:'pie',
+    data:{labels:['Conducta A','Conducta B','Conducta C'],
+          datasets:[{data:[cndA,cndB,cndC],backgroundColor:['#50e3a4','#4f9cf9','#f97b4f'],borderWidth:0}]},
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:'#e8edf5',font:{family:'Nunito',size:11},padding:12}}}}
+  });
+
+  // Ranking bar
+  const sorted=[...RAW].map(s=>({name:s.n.split(',')[0],score:studentTotalScore(s)})).sort((a,b)=>b.score-a.score);
+  new Chart(document.getElementById('cRank'),{
+    type:'bar',
+    data:{labels:sorted.map(s=>s.name),
+          datasets:[{data:sorted.map(s=>s.score.toFixed(2)),backgroundColor:sorted.map(s=>s.score>=2.5?'#50e3a4':s.score>=2?'#4f9cf9':'#f97b4f'),borderRadius:3}]},
+    options:{indexAxis:'y',responsive:true,scales:{x:{min:1,max:3,ticks:{color:'#7a8aaa'},grid:{color:'#2e3d5a'}},y:{ticks:{color:'#7a8aaa',font:{size:9}},grid:{display:false}}},plugins:{legend:{display:false}}}
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// STUDENT PANEL
+// ═══════════════════════════════════════════════════════
+function initSelect(){
+  const sel=document.getElementById('stu-sel');
+  RAW.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=s.n;sel.appendChild(o);});
+}
+
+let stuChart=null;
+function renderStudent(){
+  const idx=document.getElementById('stu-sel').value;
+  const panel=document.getElementById('stu-panel');
+  if(idx===''){panel.innerHTML='<p style="color:var(--muted);padding:16px">Selecciona un estudiante.</p>';return;}
+  const s=RAW[idx];
+  const results=studentAreaResults(s);
+  const score=studentTotalScore(s);
+  const initials=s.n.split(' ').slice(-2).map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  const bgColor=score>=2.5?'#1a3d2f':score>=2?'#1a2a3d':'#3d1f1a';
+  const fgColor=score>=2.5?'var(--A)':score>=2?'var(--B)':'var(--C)';
+  const condInfo=CONDUCT.find(c=>c.name.toLowerCase().includes(s.n.split(',')[0].toLowerCase().trim()));
+
+  const scoreTag=score>=2.5?`<span class="tag tA">⭐ Destacado</span>`:score>=2?`<span class="tag tB">✔ En proceso</span>`:`<span class="tag tC">⚠ Requiere refuerzo</span>`;
+  const condTag=s.c==='A'?`<span class="tag tA">Conducta A</span>`:s.c==='B'?`<span class="tag tY">Conducta B ⚠</span>`:`<span class="tag tC">Conducta C 🔴</span>`;
+
+  // Area rows HTML
+  const areaHTML = results.map((r,i)=>{
+    const a=AREAS_DEF[i];
+    const gradeColor=r.grade==='A'?'var(--A)':r.grade==='B'?'var(--B)':'var(--C)';
+    const compPills=r.grades.map(g=>`<span class="comp-pill cp-${g}">${g}</span>`).join('');
+    return `<div class="area-row${r.critical?' crit':''}">
+      <span class="area-grade" style="color:${gradeColor}">${r.grade}</span>
+      <span class="a-name">${a.name}</span>
+      <div class="comps">${compPills}</div>
+      ${r.critical?`<span class="crit-badge">⚠ CRÍTICO</span>`:''}
+    </div>`;
+  }).join('');
+
+  panel.innerHTML=`
+    <div class="profile-card">
+      <div class="avatar" style="background:${bgColor};color:${fgColor}">${initials}</div>
+      <div class="profile-info">
+        <h2>${s.n}</h2>
+        <div class="sub">6° Primaria · I Bimestre 2026 · Puntaje: ${score.toFixed(2)}/3.00</div>
+        <div class="tags">${scoreTag}${condTag}</div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Calificación por área (moda de competencias)</h3>
+        ${areaHTML}
+        ${condInfo?`<div style="margin-top:14px;padding:10px 14px;background:rgba(79,156,249,.07);border-radius:10px;border:1px solid var(--border)">
+          <p style="font-size:.78rem;color:var(--muted);margin-bottom:5px"><strong style="color:var(--text)">Conducta:</strong> ${condInfo.desc}</p>
+          <p style="font-size:.74rem;color:var(--A)">💡 ${condInfo.sol}</p>
+        </div>`:''}
+      </div>
+      <div class="card">
+        <h3>Radar de competencias</h3>
+        <canvas id="stu-radar"></canvas>
+      </div>
+    </div>`;
+
+  if(stuChart){stuChart.destroy();stuChart=null;}
+  setTimeout(()=>{
+    const vals=results.map(r=>areaScore(r));
+    stuChart=new Chart(document.getElementById('stu-radar'),{
+      type:'radar',
+      data:{labels:AREAS_DEF.map(a=>a.short),
+            datasets:[{label:s.n.split(',')[0],data:vals,borderColor:'#4f9cf9',backgroundColor:'rgba(79,156,249,.12)',pointBackgroundColor:'#4f9cf9',borderWidth:2}]},
+      options:{responsive:true,scales:{r:{min:0,max:3,ticks:{stepSize:1,color:'#7a8aaa',callback:v=>['','C','B','A'][v]||''},grid:{color:'#2e3d5a'},angleLines:{color:'#2e3d5a'},pointLabels:{color:'#7a8aaa',font:{size:9}}}},plugins:{legend:{display:false}}}
+    });
+  },60);
+}
+
+// ═══════════════════════════════════════════════════════
+// MATERIAS
+// ═══════════════════════════════════════════════════════
+function buildMaterias(){
+  const container=document.getElementById('mat-grid');
+  container.innerHTML='';
+  AREAS_DEF.forEach((area,ai)=>{
+    const div=document.createElement('div');
+    div.className='card';
+    const cid=`mc${ai}`;
+    div.innerHTML=`<h3>${area.name}</h3><canvas id="${cid}"></canvas>`;
+    container.appendChild(div);
+    const sorted=[...RAW].map(s=>{
+      const r=areaGrade(s,area);
+      return{name:s.n.split(',')[0],grade:r.grade,score:areaScore(r),crit:r.critical};
+    }).sort((a,b)=>b.score-a.score);
+    setTimeout(()=>{
+      new Chart(document.getElementById(cid),{
+        type:'bar',
+        data:{labels:sorted.map(s=>s.name),
+              datasets:[{data:sorted.map(s=>s.score),backgroundColor:sorted.map(s=>s.crit?'rgba(249,123,79,.7)':s.grade==='A'?'#50e3a4':'#4f9cf9'),borderRadius:3}]},
+        options:{indexAxis:'y',responsive:true,
+          scales:{x:{min:0,max:3,ticks:{color:'#7a8aaa',callback:v=>['','C','B','A'][v]||''},grid:{color:'#2e3d5a'}},y:{ticks:{color:'#7a8aaa',font:{size:9}},grid:{display:false}}},
+          plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const s=sorted[ctx.dataIndex];return ` ${s.grade}${s.crit?' ⚠ CRÍTICO':''}`;}}}}}
+      });
+    },50);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// CONDUCT DATA
+// ═══════════════════════════════════════════════════════
+const CONDUCT=[
+  {name:'Anghely Copara Espinoza',    g:'B',cambio:false,cambioDir:'',  desc:'Desacato a órdenes de policía escolar.',sol:'Acuerdo de conducta individual. Refuerzo positivo por cumplimiento de normas.'},
+  {name:'Lia Chavez Miralles',        g:'B',cambio:true, cambioDir:'A', desc:'Desacato al tutor. Posible mejora a A.',sol:'Autorregulación y respeto a la autoridad. Diálogo tutor-alumna.'},
+  {name:'Santiago Patiño Chacon',     g:'B',cambio:false,cambioDir:'',  desc:'Desacato a policía escolar.',sol:'Reforzar normas de convivencia. Involucrar a padres.'},
+  {name:'Yuri Herrera Corimanya',     g:'A',cambio:true, cambioDir:'B', desc:'No muestra apoyo continuo siendo parte de brigadas.',sol:'Responsabilidades concretas de liderazgo. Reconocimiento por buen desempeño.'},
+  {name:'Ricardo Zea Alvarez',        g:'B',cambio:false,cambioDir:'',  desc:'Comportamientos inadecuados ante docentes y compañeros.',sol:'Plan de manejo emocional. Entrevista con psicología y padres.'},
+  {name:'Zamira Chivigorre Quispe',   g:'A',cambio:true, cambioDir:'B', desc:'Debe cuidar relaciones amicales que afectan su actitud.',sol:'Orientación en vínculos sociales positivos. Automonitoreo.'},
+  {name:'Andrea Alvarado Zeballos',   g:'A',cambio:false,cambioDir:'',  desc:'Buen control de impulsos. Cuidar relaciones amicales.',sol:'Mantener estrategias actuales. Refuerzo positivo continuo.'},
+  {name:'Liam Ramos Chavez',          g:'A',cambio:true, cambioDir:'B', desc:'Debe cuidar relaciones amicales que afectan su actitud.',sol:'Actividades de reflexión sobre convivencia. Seguimiento semanal.'},
+  {name:'Valentino Bolivar Canales',  g:'B',cambio:true, cambioDir:'C', desc:'Desacato en el salón, falta de respeto, vocabulario inadecuado.',sol:'URGENTE: Entrevista con padres, plan de conducta personalizado, seguimiento diario.'},
+  {name:'Liam Valeriano Mollo',       g:'A',cambio:true, cambioDir:'B', desc:'Poco control en impulsos. Relaciones amicales afectan actitud.',sol:'Técnicas de autocontrol. Trabajo en inteligencia emocional.'},
+  {name:'Romina Percca Torres',       g:'A',cambio:false,cambioDir:'',  desc:'Buen control de impulsos. Cuidar relaciones amicales.',sol:'Mantener estrategias. Promover liderazgo positivo.'},
+  {name:'Mathias Paco Figueroa',      g:'A',cambio:false,cambioDir:'',  desc:'Buen control de impulsos.',sol:'Mantener estrategias. Promover como referente positivo.'},
+  {name:'Sarah Hancco Campos',        g:'A',cambio:false,cambioDir:'',  desc:'Buen control de impulsos. Cuidar relaciones amicales.',sol:'Refuerzo positivo continuo. Puede ser apoyo para compañeros.'},
+  {name:'Maximiliano Oporto Butron',  g:'B',cambio:true, cambioDir:'?', desc:'Debe cuidar relaciones amicales.',sol:'Fortalecer vínculos positivos. Actividades cooperativas supervisadas.'},
+  {name:'Bruce Huayta Alanya',        g:'A',cambio:false,cambioDir:'',  desc:'Buen control de impulsos. Cuidar relaciones amicales.',sol:'Mantener estrategias. Actividades de liderazgo.'},
+  {name:'Samanta Livano Quispe',      g:'A',cambio:true, cambioDir:'B', desc:'Buen control de impulsos. Cuidar relaciones amicales.',sol:'Seguimiento semanal. Reflexión sobre influencia del entorno.'},
+  {name:'Gerard Torres Chavez',       g:'A',cambio:true, cambioDir:'B', desc:'Falta de respeto a policía escolar. Llamadas de atención en clases.',sol:'Acuerdo de conducta. Comunicación asertiva y autorregulación.'},
+  {name:'Xavi Gonzales Cama',         g:'C',cambio:false,cambioDir:'',  desc:'Conducta C registrada.',sol:'URGENTE: Plan de intervención inmediata. Psicología, padres y docentes coordinados.'},
+  {name:'Catalina Villena Velille',   g:'A',cambio:true, cambioDir:'?', desc:'Buen control de impulsos. Cuidar relaciones amicales.',sol:'Seguimiento preventivo. Fortalecer autoestima.'},
+  {name:'Imanol Alvarez Villanueva',  g:'A',cambio:true, cambioDir:'?', desc:'Buen control de impulsos. Cuidar relaciones amicales.',sol:'Mantener estrategias. Refuerzo de hábitos de concentración.'},
+  {name:'Jhilmer Alfaro Achire',      g:'A',cambio:true, cambioDir:'B', desc:'Buen control de impulsos. Cuidar relaciones amicales.',sol:'Seguimiento quincenal. Promover relaciones positivas.'},
+  {name:'Ilay Luque Postigo',         g:'A',cambio:false,cambioDir:'',  desc:'Conducta A sin observaciones.',sol:'Mantener estrategias actuales. Reconocimiento positivo.'},
+  {name:'Cristel Mamani Vilavila',    g:'A',cambio:true, cambioDir:'B', desc:'Buen control de impulsos. Cuidar relaciones amicales.',sol:'Trabajar regularidad y concentración desde el inicio.'},
+];
+
+function buildConducta(){
+  const grid=document.getElementById('cond-grid');
+  CONDUCT.forEach(c=>{
+    let alertHTML='';
+    if(c.g==='C') alertHTML=`<span class="c-alert" style="background:rgba(249,123,79,.2);color:var(--C)">⛔ Intervención urgente</span>`;
+    else if(c.cambio&&c.cambioDir==='C') alertHTML=`<span class="c-alert" style="background:rgba(249,123,79,.15);color:var(--C)">⚠️ Riesgo de bajar a C</span>`;
+    else if(c.cambio&&c.cambioDir==='B') alertHTML=`<span class="c-alert" style="background:rgba(249,215,79,.15);color:var(--accent4)">📉 Posible baja a B</span>`;
+    else if(c.cambio&&c.cambioDir==='A') alertHTML=`<span class="c-alert" style="background:rgba(80,227,164,.15);color:var(--A)">📈 Posible mejora a A</span>`;
+    const strColor=c.g==='A'?'var(--A)':c.g==='B'?'var(--B)':'var(--C)';
+    const grColor=c.g==='A'?'var(--A)':c.g==='B'?'var(--B)':'var(--C)';
+    const div=document.createElement('div');
+    div.className='c-card';
+    div.innerHTML=`<div class="c-stripe" style="background:${strColor}"></div>
+      <div class="c-grade" style="color:${grColor}">${c.g}</div>
+      <div class="c-name">${c.name}</div>
+      ${alertHTML}
+      <div class="c-desc">${c.desc}</div>
+      <div class="c-sol">${c.sol}</div>`;
+    grid.appendChild(div);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// ESTIMACIÓN
+// ═══════════════════════════════════════════════════════
+function buildEstimacion(){
+  const classAvg=RAW.reduce((s,st)=>s+studentTotalScore(st),0)/RAW.length;
+  const b1=classAvg,b2=Math.min(3,b1+0.08),b3=Math.min(3,b2+0.07),b4=Math.min(3,b3+0.06);
+  new Chart(document.getElementById('cProy'),{
+    type:'line',
+    data:{labels:['I Bimestre (Real)','II Bimestre (Est.)','III Bimestre (Est.)','IV Bimestre (Est.)'],
+          datasets:[
+            {label:'Promedio aula',data:[b1,b2,b3,b4],borderColor:'#4f9cf9',backgroundColor:'rgba(79,156,249,.1)',fill:true,tension:.4,pointRadius:6,pointBackgroundColor:'#4f9cf9'},
+            {label:'Meta óptima',data:[b1,2.5,2.6,2.7],borderColor:'#50e3a4',borderDash:[6,4],backgroundColor:'transparent',tension:.4,pointRadius:0}
+          ]},
+    options:{responsive:true,scales:{y:{min:1,max:3,ticks:{color:'#7a8aaa',callback:v=>v.toFixed(1)},grid:{color:'#2e3d5a'}},x:{ticks:{color:'#7a8aaa'},grid:{display:false}}},plugins:{legend:{position:'bottom',labels:{color:'#e8edf5',font:{family:'Nunito'}}}}}
+  });
+
+  const grid=document.getElementById('est-grid');
+  const sorted=[...RAW].map(s=>({...s,score:studentTotalScore(s)})).sort((a,b)=>b.score-a.score);
+  sorted.forEach(s=>{
+    const sc=s.score;
+    const condInfo=CONDUCT.find(c=>c.name.toLowerCase().includes(s.n.split(',')[0].toLowerCase().trim()));
+    const risk=condInfo&&(condInfo.g==='C'||(condInfo.cambio&&condInfo.cambioDir==='C'));
+    const mild=condInfo&&condInfo.g==='B'&&!risk;
+    const hasCritArea=studentAreaResults(s).some(r=>r.critical);
+    let b2,b3,b4;
+    if(risk){b2=Math.max(1,sc-.15);b3=Math.max(1,b2-.1);b4=Math.max(1,b3);}
+    else if(mild||hasCritArea){b2=sc;b3=Math.min(3,sc+.05);b4=Math.min(3,b3+.05);}
+    else{b2=Math.min(3,sc+.1);b3=Math.min(3,b2+.08);b4=Math.min(3,b3+.07);}
+    const barC=v=>v>=2.5?'var(--A)':v>=2?'var(--B)':'var(--C)';
+    const toP=v=>((v-1)/2*100).toFixed(0);
+    let reco=risk?'🔴 Riesgo: intervención urgente en conducta.':mild?'🟡 Seguimiento de conducta.':hasCritArea?'🟠 Refuerzo en área(s) con C en competencias.':sc>=2.5?'🟢 Mantener ritmo. Apoyo entre pares.':'🔵 Consolidar B→A. Más participación.';
+    const card=document.createElement('div');card.className='est-card';
+    card.innerHTML=`<h4>${s.n}</h4>
+      ${[['I Bim. Real',sc],['II Bim. Est.',b2],['III Bim. Est.',b3],['IV Bim. Est.',b4]].map(([l,v])=>`
+        <div class="bim-row"><span class="bim-lbl">${l}</span>
+        <div class="bim-track"><div class="bim-fill" style="width:${toP(v)}%;background:${barC(v)}"></div></div>
+        <span class="bim-val" style="color:${barC(v)}">${v.toFixed(1)}</span></div>`).join('')}
+      <p class="est-note">${reco}</p>`;
+    grid.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// PUESTOS
+// ═══════════════════════════════════════════════════════
+function buildPuestos(){
+  const ranked=[...RAW].map(s=>{
+    const results=studentAreaResults(s);
+    const score=studentTotalScore(s);
+    const cntA=results.filter(r=>r.grade==='A').length;
+    const cntB=results.filter(r=>r.grade==='B').length;
+    const cntC=results.filter(r=>r.critical).length; // areas with critical C
+    return{...s,results,score,cntA,cntB,cntC};
+  }).sort((a,b)=>{
+    if(Math.abs(b.score-a.score)>0.001) return b.score-a.score;
+    return a.cntC-b.cntC; // fewer critical areas = better
+  });
+
+  // PODIUM
+  const podEl=document.getElementById('podium');
+  const order=[ranked[1],ranked[0],ranked[2]];
+  const heights=[110,150,85];
+  const podColors=['#7a8aaa','#f9d74f','#cd7f32'];
+  const posNums=[2,1,3];
+  const avSizes=[62,78,54];
+  order.forEach((s,pi)=>{
+    const sc=s.score;
+    const init=s.n.split(' ').slice(-2).map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    const abg=sc>=2.5?'#1a3d2f':sc>=2?'#1a2a3d':'#3d1f1a';
+    const afg=sc>=2.5?'#50e3a4':sc>=2?'#4f9cf9':'#f97b4f';
+    const firstName=s.n.split(',')[1]?.trim().split(' ')[0]||s.n.split(',')[0];
+    const div=document.createElement('div');div.className='pod-block';
+    div.innerHTML=`
+      <div class="pod-avatar" style="width:${avSizes[pi]}px;height:${avSizes[pi]}px;background:${abg};color:${afg};font-size:${avSizes[pi]*.34}px">${init}</div>
+      <div class="pod-name">${firstName}</div>
+      <div class="pod-score">${sc.toFixed(2)}/3.00</div>
+      <div class="pod-stand" style="height:${heights[pi]}px;background:${podColors[pi]}22;border:2px solid ${podColors[pi]}55">
+        <span class="pnum" style="color:${podColors[pi]}">${posNums[pi]}°</span>
+      </div>`;
+    podEl.appendChild(div);
+  });
+
+  // TABLE
+  const tbody=document.getElementById('rank-body');
+  const medals=['🥇','🥈','🥉'];
+  ranked.forEach((s,rank)=>{
+    const pos=rank+1;
+    const sc=s.score;
+    const pct=((sc-1)/2*100).toFixed(0);
+    const bColor=sc>=2.5?'#50e3a4':sc>=2?'#4f9cf9':'#f97b4f';
+    const medal=pos<=3?medals[pos-1]:'';
+    const condColor=s.c==='A'?'var(--A)':s.c==='B'?'var(--accent4)':'var(--C)';
+    const condIcon=s.c==='A'?'✅':s.c==='B'?'⚠️':'🔴';
+
+    // Area grade pills
+    const areaPills=s.results.map((r,i)=>{
+      const a=AREAS_DEF[i];
+      const col=r.critical?'rgba(249,123,79,.25)':r.grade==='A'?'rgba(80,227,164,.15)':'rgba(79,156,249,.15)';
+      const txt=r.critical?'var(--C)':r.grade==='A'?'var(--A)':'var(--B)';
+      return `<span class="rpill" style="background:${col};color:${txt}${r.critical?';border:1px solid rgba(249,123,79,.5)':''}">${a.short.split('.')[0]}:${r.grade}${r.critical?'⚠':''}</span>`;
+    }).join('');
+
+    const tr=document.createElement('tr');
+    if(pos<=3) tr.style.background='rgba(249,215,79,.025)';
+    tr.innerHTML=`
+      <td><span class="r-pos" style="color:${pos<=3?'var(--accent4)':pos<=10?'var(--text)':'var(--muted)'}">${pos}°</span></td>
+      <td style="font-size:1.1rem">${medal}</td>
+      <td class="r-name">${s.n}</td>
+      <td><div class="r-bar-wrap"><div class="r-bar-track"><div class="r-bar-fill" style="width:${pct}%;background:${bColor}"></div></div><span class="r-val" style="color:${bColor}">${sc.toFixed(2)}</span></div></td>
+      <td><div class="r-pills">${areaPills}</div></td>
+      <td><span class="r-cond" style="color:${condColor}">${condIcon} ${s.c}</span></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded',()=>{
+  initSelect();
+  buildGeneral();
+  built['general']=true;
+});
+</script>
+</body>
+</html>
